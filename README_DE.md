@@ -27,7 +27,7 @@ Sprich in Alltagssprache mit deinen Audisto-Crawl-Daten – aus **Claude, ChatGP
 - **OAuth 2.1** (PKCE) für ChatGPT-, Claude.ai-, Gemini- und Mistral-Connectors  
 - **TOON als Standard** (token-effizient); JSON optional  
 - Admin-UI auf **Deutsch & Englisch**, Hell- & Dunkelmodus  
-- Eingebauter **MCP-Guide** mit Copy-Paste-Prompts  
+- Eingebauter **MCP-Guide** mit Copy-Paste-Prompt-Beispielen  
 - Read-only by Design – der Server ändert keine Audisto-Einstellungen  
 
 <p align="center">
@@ -116,7 +116,7 @@ Erfordert die App im **Root einer Domain/Subdomain** (siehe Hinweis oben). Nur `
   <tr>
     <td width="50%">
       <img src="assets/amcp_screenshots/amcp_user_guide_github.jpg" alt="MCP-Guide"><br>
-      <sub>Eingebauter MCP-Guide mit Prompts</sub>
+      <sub>Eingebauter MCP-Guide mit Prompt-Beispielen</sub>
     </td>
     <td width="50%">
       <img src="assets/amcp_screenshots/darkmode_amcp_github.jpg" alt="Dashboard im Dark Mode"><br>
@@ -132,8 +132,22 @@ Erfordert die App im **Root einer Domain/Subdomain** (siehe Hinweis oben). Nur `
 Nach dem Verbinden z. B.:
 
 - *Liste meine letzten drei Crawls mit Datum, ID und Anzahl HTML-Seiten.*  
+  Schneller Überblick ohne Audisto-UI — in Sekunden klar, welcher Crawl als Nächstes dran ist.
+
 - *Vergleiche die zwei neuesten Crawls für `example.com` – neue / weggefallene URLs und Statusänderungen.*  
+  Änderungen erkennen, ohne zwei Reports zu exportieren und manuell zu diffen; schneller Go/No-Go nach Deploy oder Crawl.
+
+- *Zeige die wichtigsten Audisto-Hints im aktuellen Crawl und gruppiere sie nach Schwere / Thema.*  
+  Macht aus einer langen Hint-Liste ein priorisiertes Briefing — du startest bei dem, was wirklich zählt.
+
+- *Finde Seiten, die gecrawlt, aber nicht indexierbar sind, und fasse die Hauptgründe zusammen.*  
+  Spart die übliche Filter-/Export-Schleife und bringt Crawl-Budget- bzw. Indexierungsprobleme schneller auf den Tisch.
+
 - *Schlage Audisto-Cluster für meine Domain als pastebare Scripting Language vor.*  
+  Cluster-Regeln aus der echten Crawl-Struktur – du fügst in Audisto ein, statt Scopes von null zu erfinden.
+
+- *Welche Hosts und URL-Muster dominieren den letzten Crawl – und was würde ich als Nächstes ausschließen oder isolieren?*  
+  Beschleunigt Crawl-Scope-Entscheidungen mit datenbasierten Vorschlägen statt Bauchgefühl in den Settings.
 
 Das Modell ruft MCP-Tools gegen **deine** Audisto-API auf. Cluster-Skripte können nur **vorgeschlagen** werden — einfügen tust du sie selbst in Audisto.
 

@@ -8,8 +8,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://www.php.net/"><img src="https://img.shields.io/badge/PHP-8.2%2B-777BB4?logo=php&logoColor=white" alt="PHP 8.2+"></a>
   <a href="https://mariadb.org/"><img src="https://img.shields.io/badge/MariaDB-10.4%2B-C0765C?logo=mariadb&logoColor=white" alt="MariaDB 10.4+"></a>
-  <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-compatible-111111" alt="MCP compatible"></a>
-  <img src="https://img.shields.io/badge/Composer-not%20required-success" alt="No Composer">
+  <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-compatible-111111" alt="MCP compatible">
 </p>
 
 <p align="center">

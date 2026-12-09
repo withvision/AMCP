@@ -1,0 +1,5 @@
+# Audisto MCP Server is a private admin/API tool – keep it out of search indexes.
+# Note: robots.txt is only honored at the host root. For subdirectory installs,
+# X-Robots-Tag / meta robots (set by the app) still apply.
+User-agent: *
+Disallow: /

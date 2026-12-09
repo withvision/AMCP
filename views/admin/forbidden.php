@@ -1,0 +1,1 @@
+<div class="bg-white dark:bg-slate-800 rounded-xl shadow p-6"><h1 class="text-xl font-semibold mb-2"><?= e(t('common.forbidden')) ?></h1><p class="text-sm"><?= e(t('common.forbidden_text')) ?></p></div>

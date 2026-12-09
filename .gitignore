@@ -1,8 +1,0 @@
-config.php
-storage/*
-!storage/.htaccess
-!storage/.gitkeep
-.DS_Store
-Audisto_Infos/
-*.sql
-!sql/*.sql

@@ -27,7 +27,7 @@ Talk to your Audisto crawl data in plain language from **Claude, ChatGPT, Cursor
 - **OAuth 2.1** (PKCE) for ChatGPT, Claude.ai, Gemini, Mistral connectors  
 - **TOON by default** (token-efficient); JSON optional  
 - Admin UI in **English & German**, light & dark mode  
-- Built-in **MCP guide** with copy-paste prompts  
+- Built-in **MCP guide** with copy-paste prompt examples  
 - Read-only by design – the server never changes Audisto settings  
 
 <p align="center">
@@ -116,7 +116,7 @@ Requires the app at the **root of a domain/subdomain** (see install note above).
   <tr>
     <td width="50%">
       <img src="assets/amcp_screenshots/amcp_user_guide_github.jpg" alt="MCP guide"><br>
-      <sub>In-app MCP guide with prompts</sub>
+      <sub>In-app MCP guide with prompt examples</sub>
     </td>
     <td width="50%">
       <img src="assets/amcp_screenshots/darkmode_amcp_github.jpg" alt="Dark mode dashboard"><br>
@@ -132,8 +132,22 @@ Requires the app at the **root of a domain/subdomain** (see install note above).
 Once connected, try prompts like:
 
 - *List my last three crawls with date, id and HTML page count.*  
+  Quick orientation without opening the Audisto UI — you know which crawl to dig into within seconds.
+
 - *Compare the two newest crawls for `example.com` – new / gone URLs and status changes.*  
+  Change detection without exporting two reports and diffing them by hand; faster go/no-go after a deploy or crawl.
+
+- *Show the top Audisto hints on the latest crawl and group them by severity / topic.*  
+  Turns a long hint list into a prioritized brief so you start fixing what matters first.
+
+- *Find pages that are crawled but not indexable, and summarize the main blocking reasons.*  
+  Cuts the usual filter/export loop and surfaces crawl budget / indexing issues sooner.
+
 - *Propose Audisto clusters for my domain as pasteable Scripting Language.*  
+  Drafts cluster rules from real crawl structure — you paste into Audisto instead of inventing scopes from scratch.
+
+- *Which hosts and URL patterns dominate the latest crawl, and what would you exclude or isolate next?*  
+  Speeds up crawl-scope decisions with data-backed suggestions instead of guessing in settings.
 
 The model calls MCP tools against **your** Audisto API. Cluster scripts can only be **proposed** — you paste them into Audisto yourself.
 

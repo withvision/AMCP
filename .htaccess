@@ -13,6 +13,10 @@ DirectoryIndex index.php
   RewriteRule ^(src|views|lang|sql)(/|$) - [F,L]
   RewriteRule ^(config\.php|config\.sample\.php|.*\.md|.*\.lock)$ - [F,L]
 
+  # Domain-root favicons (MCP clients / browsers often request /favicon.ico|/favicon.svg only)
+  RewriteRule ^favicon\.ico$ assets/favicon/favicon.ico [L]
+  RewriteRule ^favicon\.svg$ assets/favicon/favicon.svg [L]
+
   # Static assets and the installer are served directly, everything else goes to the front controller
   RewriteCond %{REQUEST_FILENAME} -f
   RewriteRule ^ - [L]

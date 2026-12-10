@@ -145,9 +145,8 @@ The model should read crawl URLs via the tools, call `topic=clusters` / `topic=s
 Tool results are text content. TOON is the default and mostly pays off for uniform lists (pages, links, history
 points). Change it in **Settings** (global), or per token / OAuth connection in **Access & tokens**. The
 **Playground** shows both outputs side by side with an estimated token count (characters / 4).
-The encoder (`src/Toon/ToonEncoder.php`) is a small own implementation (encode-only) of the official format and is
-verified byte-for-byte against the reference implementation `@toon-format/toon` with a fuzz test
-(`tests/toon_fuzz_gen.mjs` + `tests/toon_fuzz.php`).
+The encoder (`src/Toon/ToonEncoder.php`) is a small own implementation (encode-only) of the official format,
+aligned with the rules of the reference implementation `@toon-format/toon`.
 
 ## Security notes
 
@@ -167,19 +166,6 @@ requests per key with a database lock, retries on 429/5xx and reports 504s with 
 
 Still unverified: the crawl list/detail endpoints `GET /2.0/crawls[/{id}]` are not part of the 2.0 pages this was built from.
 If they differ, use the **connection test** and `audisto_api_get` to find the right path, then adjust `src/Audisto/Tools.php`.
-
-## Tests
-
-```bash
-php -S 127.0.0.1:8081 tests/mock_audisto.php &       # mock Audisto API (user apiuser / apipass)
-php -S 127.0.0.1:8080 tests/router.php &             # the app
-# install via http://127.0.0.1:8080/setup.php, set Settings→Audisto base URL to http://127.0.0.1:8081
-# (needs 'audisto_allow_http' => true in config.php), then:
-php tests/e2e.php
-```
-
-`tests/e2e.php` exercises login, tokens, MCP (server/discover, initialize, tools, TOON/JSON, errors, clamping, truncation) and the
-full OAuth flow (DCR, PKCE, code exchange, refresh rotation, reuse detection, revocation).
 
 ## Deutsch (Kurzfassung)
 

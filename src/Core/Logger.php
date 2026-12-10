@@ -31,7 +31,7 @@ final class Logger
                 'tokens_est' => (int)($e['tokens_est'] ?? 0),
                 'format' => $e['format'] ?? null,
                 'error' => isset($e['error']) ? mb_substr((string)$e['error'], 0, 500) : null,
-                // Full bodies only with log_detail; compact error context / tools/list summary always kept when present.
+                // Full bodies only with log_detail; compact error/tools summaries always kept.
                 'detail' => (Settings::bool('log_detail') || !empty($e['error']) || (($e['method'] ?? '') === 'tools/list'))
                     ? ($e['detail'] ?? null) : null,
                 'user_agent' => $ua !== null && $ua !== '' ? mb_substr((string)$ua, 0, 255) : null,

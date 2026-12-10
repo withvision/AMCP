@@ -4,11 +4,7 @@ namespace AudistoMcp\Audisto;
 
 use AudistoMcp\Core\{Config, Db, ResponseCache, Settings, Util};
 
-/**
- * Thin read-only cURL client for the Audisto API 2.0 (HTTP Basic with your API key/password).
- * HTTPS only, no redirect following, size caps, a bit of retry/backoff, short DB cache –
- * basically: talk to Audisto without letting a runaway LLM request melt the host.
- */
+/** Read-only Audisto API 2.0 client (HTTPS, Basic auth, size caps, retry, short DB cache). */
 final class Client
 {
     public function __construct(private string $user, private string $pass, private ?string $baseUrl = null) {}
@@ -31,9 +27,7 @@ final class Client
         $query = array_filter($query, static fn($v) => $v !== null && $v !== '');
         $query['output'] = 'json';
         ksort($query);
-        // Audisto docs use literal :,[] in filter/fields (e.g. status:2,level:1). http_build_query
-        // encodes commas as %2C; production then returns HTTP 400 "Misconfigured filter" for every
-        // multi-clause filter while single-clause filters still work. Keep filter/fields punctuation raw.
+        // Keep filter/fields punctuation raw — http_build_query’s %2C breaks Audisto AND-lists.
         $url = $base . $path . '?' . self::buildQuery($query);
 
         $ttl ??= Settings::int('cache_ttl');
@@ -82,8 +76,7 @@ final class Client
         }
         $ms = (int)round((microtime(true) - $t0) * 1000);
         if ($err !== null) {
-            // Audisto itself times out after ~120s with HTTP 504; our cURL timeout defaults slightly above that.
-            // If we abort first (or the path drops), surface the same "shrink the request" guidance.
+            // Align cURL timeouts with Audisto’s ~120s 504 and suggest shrinking the request.
             $isTimeout = (bool)preg_match('/timed?\s*out|timeout|operation timed out/i', $err);
             throw new AudistoException(
                 $isTimeout ? 'Audisto request timed out waiting for a response: ' . $err : 'Could not reach Audisto API: ' . $err,
@@ -139,12 +132,7 @@ final class Client
         return ['status' => $status, 'data' => $data, 'bytes' => strlen($body), 'cached' => false, 'ms' => $ms, 'url' => $url];
     }
 
-    /**
-     * Build a query string. For filter/fields, leave Audisto syntax punctuation unencoded
-     * (colon, comma, brackets, quotes, slash) so AND-lists match the documented wire format.
-     *
-     * @param array<string, scalar> $query
-     */
+    /** @param array<string, scalar> $query */
     public static function buildQuery(array $query): string
     {
         $parts = [];

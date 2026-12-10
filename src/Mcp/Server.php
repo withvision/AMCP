@@ -6,19 +6,11 @@ use AudistoMcp\Audisto\{AudistoException, Client, Credentials, Shaper, Tools};
 use AudistoMcp\Auth\Principal;
 use AudistoMcp\Core\{Db, Logger, RateLimiter, Request, Response, Settings, Util};
 
-/**
- * Stateless MCP server over Streamable HTTP (JSON in, JSON out – no fancy SSE circus).
- * Part of Audisto MCP Server by Simon Pokorny / DLx-Media.com (MIT).
- */
+/** Stateless MCP server over Streamable HTTP (JSON in / JSON out). */
 final class Server
 {
     public const VERSION = '1.0.0';
-    /**
-     * Protocol versions we speak. Include draft 2026-07-28 for ChatGPT/Codex discover.
-     * For initialize, prefer the client's version when listed; otherwise fall back to
-     * INIT_DEFAULT (stable) — never to the draft, or Claude Desktop / mcp-remote aborts
-     * after a 200 initialize and only retries initialize.
-     */
+    /** Supported protocol versions. initialize falls back to INIT_DEFAULT — never draft-only (breaks Claude Desktop / mcp-remote). */
     public const SUPPORTED = ['2026-07-28', '2025-06-18', '2025-03-26', '2024-11-05'];
     public const INIT_DEFAULT = '2025-06-18';
 
@@ -43,8 +35,7 @@ final class Server
         if (!is_array($msg)) {
             return Response::json(self::err(null, -32700, 'Parse error'), 400);
         }
-        // JSON-RPC batches are not part of MCP Streamable HTTP (2025-06-18+). Rejecting them
-        // also prevents one HTTP request from bypassing the per-request rate limit with N tools/call.
+        // No JSON-RPC batches (not in MCP Streamable HTTP; would bypass per-request rate limit).
         if (array_is_list($msg)) {
             return Response::json(
                 self::err(null, -32600, 'JSON-RPC batches are not supported; send one request object per HTTP POST'),
@@ -82,10 +73,7 @@ final class Server
         try {
             switch ($method) {
                 case 'server/discover':
-                    // MCP 2026-07-28 DiscoverResult (ChatGPT/Codex). Required: resultType, supportedVersions,
-                    // capabilities, cacheScope, ttlMs. Identity only in _meta (name+version; no result.serverInfo).
-                    // cacheScope=private: instructions include per-user output format (TOON/JSON).
-                    // Shorter ttl when optional tools can appear/disappear (ChatGPT caches discover aggressively).
+                    // DiscoverResult (2026-07-28): identity in _meta only; private cache (per-user instructions).
                     $res = [
                         'resultType' => 'complete',
                         'supportedVersions' => self::SUPPORTED,
@@ -134,8 +122,7 @@ final class Server
                 default:
                     if (str_starts_with($method, 'notifications/')) { $log['status'] = 202; $res = null; break; }
                     if ($isNotification) { $log['status'] = 202; $res = null; break; }
-                    // Compat: some clients (seen: OpenClaw/curl) put the tool name in JSON-RPC
-                    // "method" instead of method=tools/call + params.name. Alias when it matches a tool.
+                    // Compat: some clients send the tool name as JSON-RPC method instead of tools/call.
                     if (isset(Tools::all()[$method])) {
                         $aliased = $method;
                         $arguments = $params['arguments'] ?? $params;
@@ -173,8 +160,7 @@ final class Server
             return $isNotification ? null : self::err($id, -32603, 'Internal error');
         }
         $log['duration_ms'] = (int)((microtime(true) - $t0) * 1000);
-        // Skip routine MCP chatter (ping + notifications/*) — they drown the request log
-        // (hundreds of notifications/initialized @ 202) without aiding debugging.
+        // Skip ping / notifications/* — they drown the request log.
         if ($method !== 'ping' && !str_starts_with($method, 'notifications/')) {
             Logger::log($log);
         }
@@ -208,8 +194,7 @@ final class Server
     /** @return array{tools: array{listChanged: bool}} */
     private static function capabilities(): array
     {
-        // listChanged=true: optional tools (crawl compare) can appear/disappear via Settings.
-        // Advertising false made ChatGPT keep a stale 14-tool catalogue after enabling compare.
+        // listChanged=true so ChatGPT refreshes when optional tools (e.g. compare) toggle.
         return ['tools' => ['listChanged' => true]];
     }
 

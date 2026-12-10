@@ -2,11 +2,7 @@
 declare(strict_types=1);
 namespace AudistoMcp\Core;
 
-/**
- * "Stay signed in" – selector/validator cookie so the session survives a browser restart.
- * Cookie looks like "{selector}:{validator}"; we only keep a hash of the validator in the DB.
- * Rotates on every use. Not bulletproof magic, just the usual sensible pattern.
- */
+/** "Stay signed in": rotating selector/validator cookie (validator stored hashed). */
 final class RememberMe
 {
     public const COOKIE = 'amcp_rm';

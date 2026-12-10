@@ -2,10 +2,7 @@
 declare(strict_types=1);
 namespace AudistoMcp\Audisto;
 
-/**
- * Static cheat sheets handed to MCP clients via audisto_reference.
- * Keep topics focused – dump everything at once and the LLM burns tokens for nothing.
- */
+/** Static cheat sheets for audisto_reference (keep topics focused to save tokens). */
 final class Reference
 {
     public const TOPICS = ['overview', 'api', 'clusters', 'scripting'];
@@ -343,13 +340,12 @@ final class Reference
             'matchers_count' => [
                 'Word Count Equals|Does Not Equal|Less Than|Greater Than',
                 'Char Count Equals|Does Not Equal|Less Than|Greater Than',
-                // Docs also list "… Than Or Equal" variants; prefer plain Less/Greater Than with adjusted bounds (see number_matcher_caveat).
+                // Prefer plain Less/Greater Than with adjusted bounds — see number_matcher_caveat.
             ],
             'matchers_number' => [
                 'Equals', 'Does Not Equal', 'Less Than', 'Greater Than',
                 'Exists (= Greater Than 0)', 'Does Not Exist (= Equals 0)',
-                // Prefer these in CLUSTER scripts. "Less Than Or Equal" / "Greater Than Or Equal" appear in help docs
-                // but the Audisto text-editor parser has been observed to reject "… Or Equal" (error at word Equal).
+                // Skip "… Or Equal" in CLUSTER scripts — Audisto’s text parser often rejects "Equal".
             ],
             'number_matcher_caveat' => [
                 'prefer' => 'Greater Than / Less Than / Equals (safe). For inclusive bounds use e.g. Greater Than 299 instead of Greater Than Or Equal 300.',

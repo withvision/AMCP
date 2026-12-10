@@ -18,8 +18,7 @@ final class Response
     public function send(): void
     {
         http_response_code($this->status);
-        // Dynamic content must never be cached by a fronting proxy (nginx/Varnish/CDN).
-        // Admin/OAuth/MCP must stay out of search indexes even if a crawler finds a URL.
+        // no-store for proxies; noindex for admin/OAuth/MCP.
         $h = [
             'Cache-Control' => 'no-store',
             'X-Content-Type-Options' => 'nosniff',

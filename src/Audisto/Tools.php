@@ -4,11 +4,7 @@ namespace AudistoMcp\Audisto;
 
 use AudistoMcp\Core\Settings;
 
-/**
- * Tool catalogue – each MCP tool is just a polite GET against Audisto API 2.0.
- * Paths mostly follow the official docs; /2.0/crawls (+ /{id}) is the usual entry point
- * but wasn't in the doc set we had, so it's called out in the tool description.
- */
+/** MCP tool catalogue: mostly thin GETs against Audisto API 2.0. */
 final class Tools
 {
     public const PARTS = [
@@ -240,11 +236,8 @@ final class Tools
         foreach ($def['params'] as $name => $p) {
             $s = ['type' => $p['type'], 'description' => $p['description']];
             foreach (['enum', 'minimum', 'default', 'pattern'] as $k) if (isset($p[$k])) $s[$k] = $p[$k];
-            // Prefer a schema object over boolean true — some MCP clients reject boolean additionalProperties.
-            if ($p['type'] === 'object') {
-                $s['properties'] = new \stdClass();
-                $s['additionalProperties'] = new \stdClass(); // any JSON value (open object bag)
-            }
+            // Nested type=object (e.g. api_get.query): omit additionalProperties.
+            // Boolean true or {} made Mistral drop the entire tools/list.
             $props[$name] = $s;
             if (!empty($p['required'])) $req[] = $name;
         }
@@ -273,11 +266,12 @@ final class Tools
         return $out;
     }
 
-    /** Validate and coerce arguments. @throws \InvalidArgumentException */
     /**
+     * Validate and coerce arguments.
      * @param array<string,mixed> $args
      * @param list<string> $warnings
      * @return array<string,mixed>
+     * @throws \InvalidArgumentException
      */
     public static function validate(array $def, array $args, array &$warnings = []): array
     {
@@ -529,10 +523,7 @@ final class Tools
     }
 
     /**
-     * Normalize / reject common page-filter mistakes before they hit Audisto.
-     * Seen in production logs: host:www…, host:[0,1,2], url:[a,b], cluster:!internal,
-     * status:0/4/5/6, "status:2 AND level:1", "status:2 level:1", link keys on pages.
-     *
+     * Normalize / reject common page-filter mistakes (hostnames, AND/OR, link keys, …).
      * @return array{0:string,1:list<string>} cleaned filter, warnings
      */
     public static function normalizePageFilter(string $filter): array
@@ -717,10 +708,7 @@ final class Tools
     }
 
     /**
-     * Audisto help pages still document filter=id_source / id_target, but the live API rejects those
-     * ("Property name … is unknown"). Official tooling uses target_page (and symmetrically source_page).
-     * Rewrite common LLM mistakes; reject bare source/target (those are nested fields, not filters).
-     *
+     * Rewrite link-filter aliases (id_source→source_page, …); live API rejects the old names.
      * @return array{0:string,1:list<string>} rewritten filter, warnings
      */
     public static function normalizeLinkFilter(string $filter): array

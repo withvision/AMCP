@@ -151,7 +151,7 @@ Nach dem Verbinden z. B.:
 
 Das Modell ruft MCP-Tools gegen **deine** Audisto-API auf. Cluster-Skripte können nur **vorgeschlagen** werden — einfügen tust du sie selbst in Audisto.
 
-Volle Tool-Liste, TOON-Details, Security-Notes und lokale Tests: **[README_tech.md](README_tech.md)** (Englisch).
+Volle Tool-Liste, TOON-Details und Security-Notes: **[README_tech.md](README_tech.md)** (Englisch).
 
 ---
 

@@ -151,7 +151,7 @@ Once connected, try prompts like:
 
 The model calls MCP tools against **your** Audisto API. Cluster scripts can only be **proposed** — you paste them into Audisto yourself.
 
-Full tool list, TOON details, security notes and local tests: **[README_tech.md](README_tech.md)**.
+Full tool list, TOON details and security notes: **[README_tech.md](README_tech.md)**.
 
 ---
 

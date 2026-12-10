@@ -10,7 +10,7 @@ DirectoryIndex index.php
   RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
   # Never serve internals
-  RewriteRule ^(src|views|lang|sql|storage|tests)(/|$) - [F,L]
+  RewriteRule ^(src|views|lang|sql)(/|$) - [F,L]
   RewriteRule ^(config\.php|config\.sample\.php|.*\.md|.*\.lock)$ - [F,L]
 
   # Static assets and the installer are served directly, everything else goes to the front controller

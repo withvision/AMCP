@@ -240,12 +240,21 @@ final class Tools
         foreach ($def['params'] as $name => $p) {
             $s = ['type' => $p['type'], 'description' => $p['description']];
             foreach (['enum', 'minimum', 'default', 'pattern'] as $k) if (isset($p[$k])) $s[$k] = $p[$k];
-            if ($p['type'] === 'object') $s['additionalProperties'] = true;
+            // Prefer a schema object over boolean true — some MCP clients reject boolean additionalProperties.
+            if ($p['type'] === 'object') {
+                $s['properties'] = new \stdClass();
+                $s['additionalProperties'] = new \stdClass(); // any JSON value (open object bag)
+            }
             $props[$name] = $s;
             if (!empty($p['required'])) $req[] = $name;
         }
-        $schema = ['type' => 'object', 'properties' => $props ?: new \stdClass()];
-        if ($req) $schema['required'] = $req;
+        // MCP requires root type "object". Always emit a JSON object for properties (never []).
+        $schema = [
+            'type' => 'object',
+            'properties' => $props === [] ? new \stdClass() : $props,
+            'additionalProperties' => false,
+        ];
+        if ($req) $schema['required'] = array_values($req);
         return $schema;
     }
 

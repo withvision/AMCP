@@ -4,10 +4,7 @@ namespace AudistoMcp\Audisto;
 
 use AudistoMcp\Core\Settings;
 
-/**
- * Higher-level read helpers that combine a few Audisto GETs so LLMs need fewer round-trips.
- * Still read-only; list_pages with deep=1 remains available for full URL lists.
- */
+/** Higher-level read helpers (combine a few Audisto GETs; still read-only). */
 final class Insights
 {
     /**
@@ -227,8 +224,7 @@ final class Insights
                 $warnings[] = 'primary_host skipped: ' . $e->getMessage();
             }
         }
-        // Hints almost only exist on crawled pages; unfiltered samples often start with
-        // externals/assets and look "empty" even when the crawl has many hints in the UI.
+        // Prefer crawled pages — unfiltered samples often look “empty” of hints.
         $defaultedStatus = false;
         if ($filter === '' || !preg_match('/(?:^|,)status\s*:/', $filter)) {
             $filter = $filter === '' ? 'status:2' : $filter . ',status:2';

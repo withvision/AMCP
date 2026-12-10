@@ -180,9 +180,7 @@ final class DashboardController extends Base
     }
 
     /**
-     * SQL fragment + params to restrict request_log rows to the current user when needed.
-     * Prefix with AND when appending to an existing WHERE.
-     *
+     * Own-only SQL fragment for request_log (prefix with AND when appending).
      * @return array{own:bool,sql:string,params:list<mixed>}
      */
     private static function logScope(array $user): array

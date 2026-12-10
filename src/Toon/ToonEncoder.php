@@ -3,11 +3,8 @@ declare(strict_types=1);
 namespace AudistoMcp\Toon;
 
 /**
- * Encode-only TOON encoder (Token-Oriented Object Notation) – comma delimiter, 2-space indent.
- * Small home-grown port of @toon-format/toon 4.x encoder rules.
- * so we don't silently drift from the reference.
- *
- * Expects PHP values like json_decode($json, true): list = array, assoc = object, empty = [].
+ * Encode-only TOON (Token-Oriented Object Notation), port of @toon-format/toon 4.x rules.
+ * Input shape like json_decode($json, true): list = array, assoc = object, empty = [].
  */
 final class ToonEncoder
 {

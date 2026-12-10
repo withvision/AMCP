@@ -73,10 +73,7 @@ final class TokenService
         return Db::exec('UPDATE amcp_tokens SET user_id = ? WHERE id = ? AND revoked_at IS NULL', [$newUserId, $tokenId]) > 0;
     }
 
-    /**
-     * Decrypt and return the plaintext token if the caller may see it.
-     * Returns null when missing, revoked, expired, or not recoverable (legacy rows without token_enc).
-     */
+    /** Decrypt plaintext token if allowed; null if missing/revoked/expired/unrecoverable. */
     public static function reveal(int $id, ?int $userId = null): ?string
     {
         self::ensureSchema();

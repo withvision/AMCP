@@ -4,10 +4,7 @@ namespace AudistoMcp\Auth;
 
 use AudistoMcp\Core\{Config, Db, Settings, Util};
 
-/**
- * OAuth 2.1 guts: clients, grants, codes, token issue/rotate.
- * PKCE S256 only – the boring-but-correct kind of boring.
- */
+/** OAuth 2.1: clients, grants, codes, token issue/rotate (PKCE S256 only). */
 final class OAuthService
 {
     public const AT_PREFIX = 'amcp_at_';

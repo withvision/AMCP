@@ -20,10 +20,10 @@ final class Settings
         'invite_ttl_days'          => '7',
         'cache_ttl'            => '600',      // seconds, 0 = off
         'cache_max_mb'         => '64',       // amcp_cache size cap in MB, 0 = unlimited
-        'default_chunk_size'   => '50',
-        'max_chunk_size'       => '200',
-        'max_output_chars'     => '60000',    // soft cap for text handed to the LLM
-        'max_string_chars'     => '1500',     // long strings (URLs excepted up to 2000) get truncated
+        'default_chunk_size'   => '20',
+        'max_chunk_size'       => '100',
+        'max_output_chars'     => '100000',   // soft cap for text handed to the LLM
+        'max_string_chars'     => '3000',     // long single values (robots, scripts, …) get truncated
         'rate_limit_per_min'   => '120',      // MCP requests / token / minute, 0 = off
         'log_enabled'          => '1',
         'log_detail'           => '0',        // store request/response bodies (debug)

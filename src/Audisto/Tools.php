@@ -35,12 +35,29 @@ final class Tools
         $T = [];
         $T['audisto_list_crawls'] = [
             'title' => 'List crawls',
-            'description' => 'List the crawls of the connected Audisto account (GET /2.0/crawls). Start here to find crawl IDs.',
-            'path' => '/2.0/crawls', 'params' => $list, 'paged' => true,
+            'description' => 'List crawls of the connected Audisto account (GET /2.0/crawls). Start here to find crawl IDs. Default fields=id,name,status (compact listing). Pass fields for more columns; use audisto_get_crawl for one crawl’s full settings. Prefer chunk_size≤20.',
+            'path' => '/2.0/crawls',
+            'params' => [
+                'filter' => ['type' => 'string', 'description' => 'Optional crawl filter (Audisto list syntax).'],
+                'fields' => [
+                    'type' => 'string',
+                    'description' => 'Partial response. When omitted, defaults to id,name,status so robots/settings blobs are not dumped. Pass an explicit fields list for more detail.',
+                ],
+                'deep' => $list['deep'],
+                'chunk' => $list['chunk'],
+                'chunk_size' => [
+                    'type' => 'integer',
+                    'description' => 'Items per page (clamped to the server maximum). For crawl lists prefer ≤20.',
+                    'minimum' => 1,
+                ],
+            ],
+            'paged' => true,
+            'default_fields' => 'id,name,status',
+            'default_chunk_size' => 20,
         ];
         $T['audisto_get_crawl'] = [
             'title' => 'Get crawl',
-            'description' => 'Get one crawl with its settings and summary (GET /2.0/crawls/{crawl_id}).',
+            'description' => 'Get one crawl with its settings and summary (GET /2.0/crawls/{crawl_id}). Prefer fields=… if you only need a few keys; full payloads can be large (robots, scripting, …).',
             'path' => '/2.0/crawls/{crawl_id}', 'params' => ['crawl_id' => $crawl] + $single,
         ];
         // Optional compare early in the catalogue so clients that soft-cap tool count still see it.
@@ -401,9 +418,16 @@ final class Tools
             }
         }
 
+        if (!isset($query['fields']) && !empty($def['default_fields']) && is_string($def['default_fields'])) {
+            $query['fields'] = $def['default_fields'];
+            $warnings[] = 'Applied default fields=' . $def['default_fields'] . ' for a compact list. Pass fields=… for more detail, or use audisto_get_crawl for one crawl.';
+        }
+
         if (!empty($def['paged'])) {
             $max = max(1, Settings::int('max_chunk_size'));
-            $def0 = max(1, Settings::int('default_chunk_size'));
+            $def0 = !empty($def['default_chunk_size'])
+                ? max(1, (int)$def['default_chunk_size'])
+                : max(1, Settings::int('default_chunk_size'));
             $size = isset($a['chunk_size']) ? (int)$a['chunk_size'] : (isset($query['chunksize']) ? (int)$query['chunksize'] : (isset($query['chunk_size']) ? (int)$query['chunk_size'] : $def0));
             if ($size > $max) { $warnings[] = "chunk_size $size exceeds the server maximum; clamped to $max."; $size = $max; }
             $query['chunksize'] = $size;

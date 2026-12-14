@@ -108,7 +108,7 @@ final class Reference
                     ],
                 ],
             ],
-            'output_format' => 'Tool results are text (TOON by default, or JSON). Prefer small, filtered responses: filter + fields + chunk_size on every list call; deep only when nested data is required.',
+            'output_format' => 'Tool results are text (TOON by default, or JSON). Prefer small, filtered responses: filter + fields + chunk_size on every list call; deep only when nested data is required. audisto_list_crawls defaults to fields=id,name,status (use audisto_get_crawl for full settings).',
         ];
     }
 

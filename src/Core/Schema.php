@@ -9,7 +9,7 @@ namespace AudistoMcp\Core;
 final class Schema
 {
     /** Bump when adding migrations below. Seeded on install. */
-    public const VERSION = 1;
+    public const VERSION = 2;
 
     private static bool $done = false;
 
@@ -125,6 +125,31 @@ final class Schema
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
         );
 
-        unset($from); // reserved for future stepwise migrations
+        // v2: raise stock output limits (skip keys the operator already customized).
+        if ($from < 2) {
+            $stock = [
+                'max_string_chars' => ['1500', '3000'],
+                'max_output_chars' => ['60000', '100000'],
+                'default_chunk_size' => ['50', '20'],
+                'max_chunk_size' => ['200', '100'],
+            ];
+            foreach ($stock as $key => [$was, $now]) {
+                $cur = Db::val('SELECT v FROM amcp_settings WHERE k = ?', [$key]);
+                if ($cur === null || $cur === $was) {
+                    Db::exec(
+                        'INSERT INTO amcp_settings (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)',
+                        [$key, $now]
+                    );
+                }
+            }
+            $defChunk = (int)(Db::val('SELECT v FROM amcp_settings WHERE k = ?', ['default_chunk_size']) ?? Settings::DEFAULTS['default_chunk_size']);
+            $maxChunk = (int)(Db::val('SELECT v FROM amcp_settings WHERE k = ?', ['max_chunk_size']) ?? Settings::DEFAULTS['max_chunk_size']);
+            if ($defChunk > $maxChunk) {
+                Db::exec(
+                    'INSERT INTO amcp_settings (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)',
+                    ['default_chunk_size', (string)$maxChunk]
+                );
+            }
+        }
     }
 }

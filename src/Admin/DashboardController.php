@@ -37,7 +37,7 @@ final class DashboardController extends Base
             ),
         ];
         $recentErrors = Db::all(
-            "SELECT created_at, kind, tool, status, error FROM amcp_request_log WHERE status >= 400{$scope['sql']} ORDER BY id DESC LIMIT 8",
+            "SELECT created_at, kind, method, tool, status, error FROM amcp_request_log WHERE status >= 400{$scope['sql']} ORDER BY id DESC LIMIT 8",
             $scope['params']
         );
         return Response::html(self::page('admin/dashboard', [

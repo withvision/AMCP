@@ -315,7 +315,9 @@ final class Server
             }
             Logger::log([
                 'kind' => 'audisto', 'user_id' => $p->userId, 'token_id' => $p->tokenId, 'grant_id' => $p->grantId,
-                'tool' => $name, 'status' => $e->httpStatus, 'error' => $e->getMessage(),
+                'tool' => $name,
+                'method' => $e->path !== null && $e->path !== '' ? 'GET ' . $e->path : null,
+                'status' => $e->httpStatus, 'error' => $e->getMessage(),
                 'detail' => $filterDetail,
             ]);
             return $fail($e->getMessage(), $hint, $e->httpStatus ?: 502);

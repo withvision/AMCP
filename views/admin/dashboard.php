@@ -57,7 +57,8 @@ $card = fn(string $label, string $val, string $icon) => '<div class="bg-white da
       <tr class="border-t dark:border-slate-700 align-top">
         <td class="py-1.5 pr-3 whitespace-nowrap text-slate-500" title="UTC <?= e($r['created_at']) ?>"><?= e(dt($r['created_at'])) ?></td>
         <td class="pr-3"><?= e($r['kind']) ?></td>
-        <td class="pr-3"><?= e($r['tool']) ?></td>
+        <td class="pr-3 max-w-[12rem] truncate" title="<?= e((string)($r['method'] ?? '')) ?>"><?= e((string)($r['method'] ?? '')) ?></td>
+        <td class="pr-3"><?= e((string)($r['tool'] ?? '')) ?></td>
         <td class="pr-3"><?= $st ?></td>
         <td class="max-w-md">
           <div class="truncate" title="<?= e($r['error']) ?>"><?= e($r['error']) ?></div>
@@ -66,6 +67,9 @@ $card = fn(string $label, string $val, string $icon) => '<div class="bg-white da
       </tr>
     <?php endforeach; ?>
   </tbody></table><?php endif; ?>
+  <p class="mt-3 text-sm">
+    <a href="<?= e(url('admin/logs') . '?status=error') ?>" class="text-indigo-600 dark:text-indigo-400 hover:underline"><?= e(t('dashboard.view_all_errors')) ?> →</a>
+  </p>
 </div>
 <script src="<?= e(url('assets/js/chart.umd.min.js')) ?>"></script>
 <script>

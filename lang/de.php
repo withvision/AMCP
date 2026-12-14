@@ -114,6 +114,7 @@ return [
     'dashboard.oauth_grants' => 'OAuth-Verbindungen',
     'dashboard.queue_tip' => 'In den letzten 24 h gab es {n} Audisto-Warteschlangen-/Timeout-Fehler (HTTP 429/503/504). Parallel nur ein Request pro API-Key; bei Timeouts Request verkleinern (chunk_size, fields, ohne deep=1) und erneut versuchen.',
     'dashboard.recent_errors' => 'Letzte Fehler',
+    'dashboard.view_all_errors' => 'Alle Fehler im Request-Log',
     'dashboard.tip_429' => 'Audisto erlaubt nur einen Request gleichzeitig pro API-Key. Dieser Server stellt Anfragen in eine Warteschlange; bei Überlast kurz warten und erneut versuchen.',
     'dashboard.tip_503' => 'Die lokale Audisto-Warteschlange war belegt (GET_LOCK Timeout). Kurz warten und erneut versuchen – parallele MCP-Clients teilen sich denselben API-Key.',
     'dashboard.tip_504' => 'Audisto oder der HTTP-Client ist nach ~2 Minuten abgebrochen. chunk_size senken, weniger fields, deep=1 weglassen, Filter setzen – Retry kann Audisto-Cache treffen.',

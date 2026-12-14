@@ -114,6 +114,7 @@ return [
     'dashboard.oauth_grants' => 'OAuth connections',
     'dashboard.queue_tip' => 'In the last 24h there were {n} Audisto queue/timeout errors (HTTP 429/503/504). Only one request runs at a time per API key; on timeouts shrink the request (chunk_size, fields, drop deep=1) and retry.',
     'dashboard.recent_errors' => 'Recent errors',
+    'dashboard.view_all_errors' => 'All errors in the request log',
     'dashboard.tip_429' => 'Audisto allows only one request at a time per API key. This server queues calls; if overloaded, wait briefly and retry.',
     'dashboard.tip_503' => 'The local Audisto queue was busy (GET_LOCK timeout). Wait a few seconds and retry – parallel MCP clients share the same API key.',
     'dashboard.tip_504' => 'Audisto or the HTTP client aborted after ~2 minutes. Lower chunk_size, fewer fields, drop deep=1, add filters – a retry may hit Audisto’s cache.',

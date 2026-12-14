@@ -19,10 +19,10 @@ final class Client
      */
     public function get(string $path, array $query = [], ?int $ttl = null): array
     {
-        if (!self::validPath($path)) throw new AudistoException('Invalid API path: ' . $path, 0, 'Paths must start with /2.0/');
+        if (!self::validPath($path)) throw new AudistoException('Invalid API path: ' . $path, 0, 'Paths must start with /2.0/', $path);
         $base = rtrim($this->baseUrl ?: Settings::get('audisto_base_url'), '/');
         if (!str_starts_with($base, 'https://') && !(Config::get('audisto_allow_http') && str_starts_with($base, 'http://'))) {
-            throw new AudistoException('Audisto base URL must use https://');
+            throw new AudistoException('Audisto base URL must use https://', 0, null, $path);
         }
         $query = array_filter($query, static fn($v) => $v !== null && $v !== '');
         $query['output'] = 'json';
@@ -50,7 +50,8 @@ final class Client
             throw new AudistoException(
                 'Audisto API is busy (another request is using the same API credentials).',
                 503,
-                'Only one Audisto request runs at a time per API key. Retry in a few seconds (suggest Retry-After: 15).'
+                'Only one Audisto request runs at a time per API key. Retry in a few seconds (suggest Retry-After: 15).',
+                $path
             );
         }
         try {
@@ -69,7 +70,7 @@ final class Client
             [$status, $body, $err, $overflow] = $this->request($url, $maxBytes);
             $retry = $err !== null || $status === 429 || $status >= 500;
             if ($status === 429) usleep(1000000);
-            if ($overflow) throw new AudistoException('Audisto response exceeded the size limit (' . Util::bytes($maxBytes) . ').', $status, 'Use a smaller chunk_size, the fields parameter, or filters.');
+            if ($overflow) throw new AudistoException('Audisto response exceeded the size limit (' . Util::bytes($maxBytes) . ').', $status, 'Use a smaller chunk_size, the fields parameter, or filters.', $path);
             if (!$retry || $attempt >= $retries) break;
             $attempt++;
             usleep((int)(500000 * (2 ** ($attempt - 1))));
@@ -83,14 +84,15 @@ final class Client
                 $isTimeout ? 504 : 0,
                 $isTimeout
                     ? 'Audisto allows up to ~2 minutes per request. Shrink the result (lower chunk_size, fewer fields, no deep=1) and retry – retries may hit Audisto\'s cache. You can raise audisto_timeout in Settings if needed (keep it ≥ 120s).'
-                    : 'Check the Audisto base URL and the server\'s outbound connectivity.'
+                    : 'Check the Audisto base URL and the server\'s outbound connectivity.',
+                $path
             );
         }
 
         $data = json_decode($body, true);
         if ($data === null && trim($body) !== '' && json_last_error() !== JSON_ERROR_NONE) $data = $body; // non-JSON payload (e.g. raw cached part)
 
-        if ($status === 401 || $status === 403) throw new AudistoException('Audisto rejected the credentials (HTTP ' . $status . ').', $status, 'Check API username/password in the connection settings.');
+        if ($status === 401 || $status === 403) throw new AudistoException('Audisto rejected the credentials (HTTP ' . $status . ').', $status, 'Check API username/password in the connection settings.', $path);
         if ($status === 404) {
             $hint = 'Check the ids; use the list tools to discover valid ids.';
             if (preg_match('#/crawls/\d+/hints/?$#', $path)) {
@@ -100,10 +102,10 @@ final class Client
             } elseif (str_contains($path, '/cached') && !preg_match('#/cached/.+#', $path)) {
                 $hint = 'Pass part on audisto_get_page_cache (e.g. response/body). Bare …/cached is not a directory listing.';
             }
-            throw new AudistoException('Not found: ' . $path, 404, $hint);
+            throw new AudistoException('Not found: ' . $path, 404, $hint, $path);
         }
-        if ($status === 429) throw new AudistoException('Audisto allows only one request at a time per API key (HTTP 429).', 429, 'Another request with the same API key is still running. Retry shortly.');
-        if ($status === 504) throw new AudistoException('Audisto timed out (HTTP 504).', 504, 'Audisto aborts after ~2 minutes. Reduce result size: lower chunk_size, select fewer fields, avoid deep=1; retrying may benefit from Audisto\'s caching.');
+        if ($status === 429) throw new AudistoException('Audisto allows only one request at a time per API key (HTTP 429).', 429, 'Another request with the same API key is still running. Retry shortly.', $path);
+        if ($status === 504) throw new AudistoException('Audisto timed out (HTTP 504).', 504, 'Audisto aborts after ~2 minutes. Reduce result size: lower chunk_size, select fewer fields, avoid deep=1; retrying may benefit from Audisto\'s caching.', $path);
         if ($status < 200 || $status >= 300) {
             $detail = is_array($data) ? ($data['error']['message'] ?? $data['message'] ?? $data['error'] ?? null) : null;
             $msg = 'Audisto API error HTTP ' . $status . (is_string($detail) ? ': ' . $detail : '');
@@ -121,7 +123,7 @@ final class Client
                     $hint = 'Unknown filter property. On pages: status, level, url, host, cluster, hint, http_status — not !internal or link keys. On links: only source_page / target_page with numeric page IDs (not id_source, id_target, target, source). See audisto_reference topic=api.';
                 }
             }
-            throw new AudistoException($msg, $status, $hint);
+            throw new AudistoException($msg, $status, $hint, $path);
         }
         if ($ttl > 0 && strlen($body) < 4_000_000) {
             try {

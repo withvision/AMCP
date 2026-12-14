@@ -264,7 +264,8 @@ final class Server
             $payload = ['error' => $message] + ($hint ? ['hint' => $hint] : []);
             $text = Shaper::encode($payload, $format);
             $log['bytes_out'] = strlen($text);
-            return ['content' => [['type' => 'text', 'text' => $text]], 'isError' => true];
+            // MCP 2026-07-28 CallToolResult requires resultType (Mistral validates against draft schema).
+            return ['resultType' => 'complete', 'content' => [['type' => 'text', 'text' => $text]], 'isError' => true];
         };
 
         $defs = Tools::all();
@@ -329,7 +330,7 @@ final class Server
         if (!empty($r['meta']['api_ms'])) {
             Logger::log(['kind' => 'audisto', 'user_id' => $p->userId, 'token_id' => $p->tokenId, 'grant_id' => $p->grantId, 'tool' => $name, 'method' => 'GET ' . $r['meta']['path'], 'status' => 200, 'duration_ms' => $r['meta']['api_ms'], 'bytes_out' => $r['meta']['api_bytes']]);
         }
-        return ['content' => [['type' => 'text', 'text' => $s['text']]]];
+        return ['resultType' => 'complete', 'content' => [['type' => 'text', 'text' => $s['text']]]];
     }
 
     private static function err(mixed $id, int $code, string $msg): array

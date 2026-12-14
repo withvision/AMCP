@@ -35,15 +35,10 @@ final class Tools
         $T = [];
         $T['audisto_list_crawls'] = [
             'title' => 'List crawls',
-            'description' => 'List crawls of the connected Audisto account (GET /2.0/crawls). Start here to find crawl IDs. Default fields=id,name,status (compact listing). Pass fields for more columns; use audisto_get_crawl for one crawl’s full settings. Prefer chunk_size≤20.',
+            'description' => 'Compact crawl catalogue (GET /2.0/crawls): id, name, status, dates, primary start_url only — enough to pick a crawl_id. Does NOT include clusters, checks, robots, scripting, or extra starting points. When the user needs those details for a chosen crawl, call audisto_get_crawl with that crawl_id (optionally fields=…). Prefer chunk_size≤20.',
             'path' => '/2.0/crawls',
             'params' => [
                 'filter' => ['type' => 'string', 'description' => 'Optional crawl filter (Audisto list syntax).'],
-                'fields' => [
-                    'type' => 'string',
-                    'description' => 'Partial response. When omitted, defaults to id,name,status so robots/settings blobs are not dumped. Pass an explicit fields list for more detail.',
-                ],
-                'deep' => $list['deep'],
                 'chunk' => $list['chunk'],
                 'chunk_size' => [
                     'type' => 'integer',
@@ -52,12 +47,13 @@ final class Tools
                 ],
             ],
             'paged' => true,
-            'default_fields' => 'id,name,status',
+            'compact_crawls' => true,
+            'default_fields' => 'id,name,status,url,created,finished',
             'default_chunk_size' => 20,
         ];
         $T['audisto_get_crawl'] = [
             'title' => 'Get crawl',
-            'description' => 'Get one crawl with its settings and summary (GET /2.0/crawls/{crawl_id}). Prefer fields=… if you only need a few keys; full payloads can be large (robots, scripting, …).',
+            'description' => 'Load one crawl’s full settings after audisto_list_crawls (clusters, checks, starting points, robots, scripting, …) via GET /2.0/crawls/{crawl_id}. Use when catalogue fields are not enough. Prefer fields=… if you only need a few keys; unfiltered payloads can be large.',
             'path' => '/2.0/crawls/{crawl_id}', 'params' => ['crawl_id' => $crawl] + $single,
         ];
         // Optional compare early in the catalogue so clients that soft-cap tool count still see it.
@@ -418,7 +414,13 @@ final class Tools
             }
         }
 
-        if (!isset($query['fields']) && !empty($def['default_fields']) && is_string($def['default_fields'])) {
+        if (!empty($def['compact_crawls'])) {
+            // Always slim API request + response; full settings belong on audisto_get_crawl.
+            unset($query['deep']);
+            $query['fields'] = is_string($def['default_fields'] ?? null) && $def['default_fields'] !== ''
+                ? $def['default_fields']
+                : 'id,name,status';
+        } elseif (!isset($query['fields']) && !empty($def['default_fields']) && is_string($def['default_fields'])) {
             $query['fields'] = $def['default_fields'];
             $warnings[] = 'Applied default fields=' . $def['default_fields'] . ' for a compact list. Pass fields=… for more detail, or use audisto_get_crawl for one crawl.';
         }
@@ -436,15 +438,106 @@ final class Tools
             $meta['chunk'] = $query['chunk'];
             $meta['chunk_size'] = $size;
         }
-        $res = self::getWithFilterRetry($client, $path, $query, $isPagesList, $warnings);
+        try {
+            $res = self::getWithFilterRetry($client, $path, $query, $isPagesList, $warnings);
+        } catch (AudistoException $e) {
+            // Compact crawl list: retry with the proven minimal field set if Audisto rejects richer names.
+            if (!empty($def['compact_crawls'])
+                && is_string($query['fields'] ?? null)
+                && $query['fields'] !== 'id,name,status'
+                && (stripos($e->getMessage(), 'field') !== false
+                    || stripos($e->getMessage(), 'Property') !== false
+                    || stripos($e->getMessage(), 'unknown') !== false
+                    || $e->httpStatus === 400)) {
+                $query['fields'] = 'id,name,status';
+                $warnings[] = 'Crawl list fields were reduced to id,name,status after Audisto rejected the richer field list.';
+                $res = self::getWithFilterRetry($client, $path, $query, $isPagesList, $warnings);
+            } else {
+                throw $e;
+            }
+        }
         $meta += ['path' => $path, 'cached' => $res['cached'], 'api_ms' => $res['ms'], 'api_bytes' => $res['bytes']];
         $data = $res['data'];
+
+        if (!empty($def['compact_crawls'])) {
+            $data = self::compactCrawlListPayload($data);
+            $meta['compact'] = true;
+            $note = 'Compact catalogue only. For clusters, checks, robots, scripting, or extra starting points on a crawl, call audisto_get_crawl with that crawl_id.';
+            if (is_array($data) && !array_is_list($data)) {
+                $data['_note'] = $note;
+            } else {
+                $data = ['items' => is_array($data) ? $data : [$data], '_note' => $note];
+            }
+        }
 
         if (!empty($def['cache_part'])) {
             $meta['string_limit'] = min(Settings::int('max_output_chars'), (int)($a['max_chars'] ?? 20000));
             if (is_string($data) && mb_strlen($data) > $meta['string_limit']) $warnings[] = 'Text was cut at ' . $meta['string_limit'] . ' characters (max_chars).';
         }
         return ['data' => $data, 'warnings' => $warnings, 'meta' => $meta];
+    }
+
+    /**
+     * Slim crawl catalogue rows: id/name/status/dates + one primary start_url.
+     * Drops clusters, checks, robots, additional starting points, etc.
+     */
+    private static function compactCrawlListPayload(mixed $data): mixed
+    {
+        $mapItems = static function (array $items): array {
+            $out = [];
+            foreach ($items as $row) {
+                if (!is_array($row)) continue;
+                $out[] = self::compactCrawlListItem($row);
+            }
+            return $out;
+        };
+        if (is_array($data) && isset($data['items']) && is_array($data['items']) && array_is_list($data['items'])) {
+            $data['items'] = $mapItems($data['items']);
+            return $data;
+        }
+        if (is_array($data) && array_is_list($data)) {
+            return $mapItems($data);
+        }
+        if (is_array($data) && isset($data['id'])) {
+            return self::compactCrawlListItem($data);
+        }
+        return $data;
+    }
+
+    /** @param array<string,mixed> $row */
+    private static function compactCrawlListItem(array $row): array
+    {
+        $status = $row['status'] ?? null;
+        $out = [
+            'id' => (int)($row['id'] ?? 0),
+            'name' => (string)($row['name'] ?? ''),
+            'status' => is_array($status)
+                ? ['id' => $status['id'] ?? null, 'value' => $status['value'] ?? null]
+                : $status,
+        ];
+        if (isset($row['created']) || isset($row['creation_date'])) {
+            $out['created'] = $row['created'] ?? $row['creation_date'];
+        }
+        if (isset($row['finished']) || isset($row['finish_time'])) {
+            $out['finished'] = $row['finished'] ?? $row['finish_time'];
+        }
+
+        $start = $row['url'] ?? $row['seed'] ?? $row['start_url'] ?? null;
+        if (is_array($start)) {
+            $start = $start['url'] ?? $start['value'] ?? null;
+        }
+        if ((!is_string($start) || $start === '') && isset($row['starting_points']) && is_array($row['starting_points']) && $row['starting_points'] !== []) {
+            $first = $row['starting_points'][0] ?? reset($row['starting_points']);
+            $start = is_string($first) ? $first : (is_array($first) ? ($first['url'] ?? $first['value'] ?? null) : null);
+        }
+        if ((!is_string($start) || $start === '') && isset($row['start_urls']) && is_array($row['start_urls']) && $row['start_urls'] !== []) {
+            $first = $row['start_urls'][0] ?? reset($row['start_urls']);
+            $start = is_string($first) ? $first : (is_array($first) ? ($first['url'] ?? $first['value'] ?? null) : null);
+        }
+        if (is_string($start) && $start !== '') {
+            $out['start_url'] = $start;
+        }
+        return $out;
     }
 
     /**

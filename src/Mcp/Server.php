@@ -6,12 +6,24 @@ use AudistoMcp\Audisto\{AudistoException, Client, Credentials, Shaper, Tools};
 use AudistoMcp\Auth\Principal;
 use AudistoMcp\Core\{Db, Logger, RateLimiter, Request, Response, Settings, Util};
 
-/** Stateless MCP server over Streamable HTTP (JSON in / JSON out). */
+/**
+ * Stateless MCP server over Streamable HTTP (JSON in, JSON out – no fancy SSE circus).
+ * Part of Audisto MCP Server by Simon Pokorny / DLx-Media.com (MIT).
+ */
 final class Server
 {
     public const VERSION = '1.0.0';
-    /** Supported protocol versions. initialize falls back to INIT_DEFAULT — never draft-only (breaks Claude Desktop / mcp-remote). */
-    public const SUPPORTED = ['2026-07-28', '2025-06-18', '2025-03-26', '2024-11-05'];
+    /**
+     * Protocol versions we speak. Include draft 2026-07-28 for ChatGPT/Codex discover
+     * and 2025-11-25 (Mistral / newer clients).
+     * For initialize, prefer the client's version when it is a STABLE revision; otherwise
+     * fall back to INIT_DEFAULT — never negotiate the 2026-07-28 draft on initialize, or
+     * clients (OpenCode, Claude/mcp-remote) then require ListToolsResult.resultType and
+     * may abort / reject tools/list if anything is off.
+     */
+    public const SUPPORTED = ['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
+    /** Stable revisions safe to echo from initialize (excludes draft 2026-07-28). */
+    public const INIT_SUPPORTED = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
     public const INIT_DEFAULT = '2025-06-18';
 
     /** Base version plus optional feature tags (busts ChatGPT discover/tool cache when toggles change). */
@@ -35,7 +47,8 @@ final class Server
         if (!is_array($msg)) {
             return Response::json(self::err(null, -32700, 'Parse error'), 400);
         }
-        // No JSON-RPC batches (not in MCP Streamable HTTP; would bypass per-request rate limit).
+        // JSON-RPC batches are not part of MCP Streamable HTTP (2025-06-18+). Rejecting them
+        // also prevents one HTTP request from bypassing the per-request rate limit with N tools/call.
         if (array_is_list($msg)) {
             return Response::json(
                 self::err(null, -32600, 'JSON-RPC batches are not supported; send one request object per HTTP POST'),
@@ -73,7 +86,10 @@ final class Server
         try {
             switch ($method) {
                 case 'server/discover':
-                    // DiscoverResult (2026-07-28): identity in _meta only; private cache (per-user instructions).
+                    // MCP 2026-07-28 DiscoverResult (ChatGPT/Codex). Required: resultType, supportedVersions,
+                    // capabilities, cacheScope, ttlMs. Identity only in _meta (name+version; no result.serverInfo).
+                    // cacheScope=private: instructions include per-user output format (TOON/JSON).
+                    // Shorter ttl when optional tools can appear/disappear (ChatGPT caches discover aggressively).
                     $res = [
                         'resultType' => 'complete',
                         'supportedVersions' => self::SUPPORTED,
@@ -93,8 +109,10 @@ final class Server
                     break;
                 case 'initialize':
                     $want = (string)($params['protocolVersion'] ?? '');
-                    // Echo client version when we support it; else stable default (not draft 2026-07-28).
-                    $ver = in_array($want, self::SUPPORTED, true) ? $want : self::INIT_DEFAULT;
+                    // Echo only stable revisions. Draft 2026-07-28 stays in SUPPORTED for
+                    // server/discover (ChatGPT) but must not become the session protocol via
+                    // initialize — OpenCode then requires resultType on every tools/list.
+                    $ver = in_array($want, self::INIT_SUPPORTED, true) ? $want : self::INIT_DEFAULT;
                     $res = [
                         'protocolVersion' => $ver,
                         'capabilities' => self::capabilities(),
@@ -111,7 +129,16 @@ final class Server
                 case 'tools/list':
                     $tools = Tools::listForMcp();
                     $names = array_column($tools, 'name');
-                    $res = ['tools' => $tools];
+                    // MCP 2026-07-28 ListToolsResult requires resultType + ttlMs + cacheScope.
+                    // Older versions ignore the extras (extra=ignore). Mistral’s gateway
+                    // negotiates via server/discover then validates tools/list against the
+                    // draft schema — without these fields the whole listing is rejected.
+                    $res = [
+                        'resultType' => 'complete',
+                        'ttlMs' => Settings::bool('crawl_diff_enabled') ? 300_000 : 3_600_000,
+                        'cacheScope' => 'private',
+                        'tools' => $tools,
+                    ];
                     $log['status'] = 200;
                     $log['tokens_est'] = count($names); // visible in admin log as ~Tokens = tool count
                     $log['detail'] = json_encode(['tools_count' => count($names), 'tools' => $names], JSON_UNESCAPED_SLASHES);
@@ -122,7 +149,8 @@ final class Server
                 default:
                     if (str_starts_with($method, 'notifications/')) { $log['status'] = 202; $res = null; break; }
                     if ($isNotification) { $log['status'] = 202; $res = null; break; }
-                    // Compat: some clients send the tool name as JSON-RPC method instead of tools/call.
+                    // Compat: some clients (seen: OpenClaw/curl) put the tool name in JSON-RPC
+                    // "method" instead of method=tools/call + params.name. Alias when it matches a tool.
                     if (isset(Tools::all()[$method])) {
                         $aliased = $method;
                         $arguments = $params['arguments'] ?? $params;
@@ -160,7 +188,8 @@ final class Server
             return $isNotification ? null : self::err($id, -32603, 'Internal error');
         }
         $log['duration_ms'] = (int)((microtime(true) - $t0) * 1000);
-        // Skip ping / notifications/* — they drown the request log.
+        // Skip routine MCP chatter (ping + notifications/*) — they drown the request log
+        // (hundreds of notifications/initialized @ 202) without aiding debugging.
         if ($method !== 'ping' && !str_starts_with($method, 'notifications/')) {
             Logger::log($log);
         }
@@ -194,7 +223,8 @@ final class Server
     /** @return array{tools: array{listChanged: bool}} */
     private static function capabilities(): array
     {
-        // listChanged=true so ChatGPT refreshes when optional tools (e.g. compare) toggle.
+        // listChanged=true: optional tools (crawl compare) can appear/disappear via Settings.
+        // Advertising false made ChatGPT keep a stale 14-tool catalogue after enabling compare.
         return ['tools' => ['listChanged' => true]];
     }
 

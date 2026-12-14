@@ -14,7 +14,10 @@
 <p align="center">
   <a href="#install">Install</a> ·
   <a href="#connect-a-client">Connect a client</a> ·
+  <a href="#what-you-can-ask">What you can ask</a> ·
   <a href="#screenshots">Screenshots</a> ·
+  <a href="#what-is-audisto">What is Audisto?</a> ·
+  <a href=".github/CONTRIBUTING.md">Contributing</a> ·
   <a href="README_DE.md">Deutsch</a> ·
   <a href="README_tech.md">Technical docs</a>
 </p>
@@ -34,6 +37,7 @@ Talk to your Audisto crawl data in plain language from **Claude, ChatGPT, Cursor
   <img src="assets/amcp_screenshots/dashboard_amcp_github.jpg" alt="AMCP dashboard" width="900">
 </p>
 
+> [!NOTE]
 > Unofficial community project – **not affiliated with Audisto GmbH**.  
 > “Audisto” is a trademark of Audisto GmbH, Gernsbach, Germany. Provided as-is, without warranty.
 
@@ -50,6 +54,7 @@ Talk to your Audisto crawl data in plain language from **Claude, ChatGPT, Cursor
 
 No Composer. No build step on the server. Front-end assets are already in `assets/`.
 
+> [!WARNING]
 > **Large crawls:** Compare, overview and similar analyses issue **many Audisto API calls in sequence** (one at a time per API key). Give PHP enough runtime (`max_execution_time`, and matching limits on PHP-FPM / the web server / proxy) — short defaults (e.g. 30 s) will abort long jobs. Raising `audisto_timeout` in Settings alone is not enough if PHP itself stops first.
 
 ---
@@ -65,6 +70,7 @@ No Composer. No build step on the server. Front-end assets are already in `asset
 
 If `setup.php` could not remove itself, delete it manually.
 
+> [!WARNING]
 > **OAuth hosting:** OAuth 2.1 clients (ChatGPT, Claude.ai, Gemini, Mistral, …) expect the app at the **root of a domain or subdomain**. Installations in a **subdirectory** (e.g. `https://example.com/audisto-mcp`) are fine for **Bearer tokens**, but **OAuth usually does not work** there — many clients only look up `/.well-known/oauth-authorization-server` at the domain root. Use a subdomain (recommended) or proxy those paths to the app.
 
 ---
@@ -100,6 +106,38 @@ Requires the app at the **root of a domain/subdomain** (see install note above).
 
 ---
 
+## What you can ask
+
+After connecting, start with one of these **copy-paste prompts** — they are designed to produce a useful first result quickly:
+
+### 1. Crawl diff after a deploy
+> Compare the two newest crawls for my primary host: new / gone URLs and HTTP status changes. Summarize the biggest risks in five bullets.
+
+**You get:** a go/no-go style brief without exporting two reports and diffing them by hand.
+
+### 2. Prioritized hint briefing
+> On the latest finished crawl, show the top Audisto hints, group them by severity / topic, and list 3–5 sample URLs per top hint.
+
+**You get:** a prioritized fix list instead of scrolling a raw hint inventory.
+
+### 3. Pasteable cluster draft
+> Look at the latest crawl structure and propose Audisto clusters as pasteable Audisto Scripting Language (Hint scope preferred where it fits). Explain each cluster in one line.
+
+**You get:** rules you can paste into Audisto → Settings → Clusters — the MCP server never writes settings for you.
+
+#### More ideas
+- *List my last three crawls with date, id and HTML page count.*
+- *Find pages that are crawled but not indexable, and summarize the main blocking reasons.*
+- *Which hosts and URL patterns dominate the latest crawl, and what would you exclude or isolate next?*
+
+More copy-paste prompts live in the in-app **MCP guide** (`/admin/docs`) after install.
+
+The model calls MCP tools against **your** Audisto API. Cluster scripts can only be **proposed** — you paste them into Audisto yourself.
+
+Full tool list, TOON details and security notes: **[README_tech.md](README_tech.md)**.
+
+---
+
 ## Screenshots
 
 <table>
@@ -127,31 +165,11 @@ Requires the app at the **root of a domain/subdomain** (see install note above).
 
 ---
 
-## What you can ask
+## What is Audisto?
 
-Once connected, try prompts like:
+The Audisto cloud crawler audits and monitors your technical website performance, structure, content and quality. The scalable technical SEO software not only offers numerous technical hints and error recognition, but also provides complete crawl storage — saving HTML, resources, headers and console logs for all crawls — so you can access errors and source code retrospectively.
 
-- *List my last three crawls with date, id and HTML page count.*  
-  Quick orientation without opening the Audisto UI — you know which crawl to dig into within seconds.
-
-- *Compare the two newest crawls for `example.com` – new / gone URLs and status changes.*  
-  Change detection without exporting two reports and diffing them by hand; faster go/no-go after a deploy or crawl.
-
-- *Show the top Audisto hints on the latest crawl and group them by severity / topic.*  
-  Turns a long hint list into a prioritized brief so you start fixing what matters first.
-
-- *Find pages that are crawled but not indexable, and summarize the main blocking reasons.*  
-  Cuts the usual filter/export loop and surfaces crawl budget / indexing issues sooner.
-
-- *Propose Audisto clusters for my domain as pasteable Scripting Language.*  
-  Drafts cluster rules from real crawl structure — you paste into Audisto instead of inventing scopes from scratch.
-
-- *Which hosts and URL patterns dominate the latest crawl, and what would you exclude or isolate next?*  
-  Speeds up crawl-scope decisions with data-backed suggestions instead of guessing in settings.
-
-The model calls MCP tools against **your** Audisto API. Cluster scripts can only be **proposed** — you paste them into Audisto yourself.
-
-Full tool list, TOON details and security notes: **[README_tech.md](README_tech.md)**.
+[Learn more about Audisto](https://audisto.com)
 
 ---
 
@@ -162,4 +180,5 @@ Built by **[Simon Pokorny](https://github.com/withvision/AMCP)** · [DLx-Media.c
 **MIT** – see [LICENSE](LICENSE).  
 Audisto remains the property of Audisto GmbH; this repo only ships the MCP bridge.
 
+How to contribute: **[CONTRIBUTING.md](.github/CONTRIBUTING.md)**.  
 Questions? [GitHub](https://github.com/withvision/AMCP) or the [contact form on DLx-Media.com](https://dlx-media.com).

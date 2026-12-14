@@ -94,15 +94,7 @@ final class Client
 
         if ($status === 401 || $status === 403) throw new AudistoException('Audisto rejected the credentials (HTTP ' . $status . ').', $status, 'Check API username/password in the connection settings.', $path);
         if ($status === 404) {
-            $hint = 'Check the ids; use the list tools to discover valid ids.';
-            if (preg_match('#/crawls/\d+/hints/?$#', $path)) {
-                $hint = 'There is no /crawls/{id}/hints collection. Load hints via audisto_list_pages/get_page with deep=1 (fields including hints), filter=hint:<id>, or audisto_get_page_cache part=response/analyzed/hints.';
-            } elseif (preg_match('#/crawls/\d+/data/?$#', $path)) {
-                $hint = 'There is no /crawls/{id}/data. Use list/get page/link tools, or audisto_get_history_data for time series.';
-            } elseif (str_contains($path, '/cached') && !preg_match('#/cached/.+#', $path)) {
-                $hint = 'Pass part on audisto_get_page_cache (e.g. response/body). Bare …/cached is not a directory listing.';
-            }
-            throw new AudistoException('Not found: ' . $path, 404, $hint, $path);
+            throw new AudistoException('Not found: ' . $path, 404, self::notFoundHint($path), $path);
         }
         if ($status === 429) throw new AudistoException('Audisto allows only one request at a time per API key (HTTP 429).', 429, 'Another request with the same API key is still running. Retry shortly.', $path);
         if ($status === 504) throw new AudistoException('Audisto timed out (HTTP 504).', 504, 'Audisto aborts after ~2 minutes. Reduce result size: lower chunk_size, select fewer fields, avoid deep=1; retrying may benefit from Audisto\'s caching.', $path);
@@ -135,6 +127,40 @@ final class Client
     }
 
     /** @param array<string, scalar> $query */
+    /**
+     * Steer LLMs away from inventing IDs/paths: point at the catalogue tool instead of guessing the next ID.
+     */
+    private static function notFoundHint(string $path): string
+    {
+        $p = '/' . trim($path, '/');
+        if (preg_match('#^/2\.0/crawls/\d+/hints/?$#', $p)) {
+            return 'There is no /crawls/{id}/hints collection. Prefer audisto_hint_inventory or audisto_crawl_overview for counts; then audisto_list_pages filter=hint:<id>, or page cache analyzed/hints. Do not invent /hints paths.';
+        }
+        if (preg_match('#^/2\.0/crawls/\d+/data/?$#', $p)) {
+            return 'There is no /crawls/{id}/data. Use audisto_list_pages / audisto_list_links / dedicated tools, or audisto_get_history_data for time series. Do not invent /data.';
+        }
+        if (str_contains($p, '/cached') && !preg_match('#/cached/.+#', $p)) {
+            return 'Pass part on audisto_get_page_cache (e.g. response/body). Bare …/cached is not a directory listing.';
+        }
+        // Invented top-level collections (projects, sites, domains, …) — stop ID guessing.
+        if (preg_match('#^/2\.0/(projects?|sites?|domains?|accounts?|workspaces?|organizations?|orgs?|folders?)(?:/|$)#i', $p)) {
+            return 'Audisto API 2.0 has no /projects (or sites/domains) collection. Do not invent IDs. Start with audisto_list_crawls (and audisto_list_histories for series). For path help: audisto_reference topic=api. Prefer dedicated MCP tools over guessing audisto_api_get paths.';
+        }
+        if (preg_match('#^/2\.0/crawls/\d+/pages/\d+(?:/|$)#', $p)) {
+            return 'Unknown page id (or missing artefact). Discover pages with audisto_list_pages on a real crawl_id from audisto_list_crawls — do not guess page IDs.';
+        }
+        if (preg_match('#^/2\.0/crawls/\d+(?:/|$)#', $p)) {
+            return 'Unknown crawl id or crawl sub-path. Call audisto_list_crawls first and reuse an id from that list; for settings use audisto_get_crawl. Do not increment/guess crawl IDs.';
+        }
+        if (preg_match('#^/2\.0/histories/\d+(?:/|$)#', $p)) {
+            return 'Unknown history id or history path. Call audisto_list_histories first and reuse an id from that list. Time series: audisto_get_history_data.';
+        }
+        if (preg_match('#^/2\.0/[A-Za-z0-9_.\-]+#', $p) && !preg_match('#^/2\.0/(crawls|histories)(?:/|$)#', $p)) {
+            return 'That API path is not a known Audisto 2.0 collection. Do not invent endpoints or IDs. Overview: audisto_list_crawls / audisto_list_histories; path map: audisto_reference topic=api. Prefer dedicated MCP tools over audisto_api_get guesses.';
+        }
+        return 'Resource not found. Do not guess the next id. Discover valid ids with audisto_list_crawls (crawls), audisto_list_pages (pages), audisto_list_histories (histories), or audisto_reference topic=api.';
+    }
+
     public static function buildQuery(array $query): string
     {
         $parts = [];
